@@ -34,8 +34,9 @@ pub fn generate_key<S: ::std::hash::BuildHasher>(
     let mut rng = rand::thread_rng();
     let key = rsa::RsaPrivateKey::new(&mut rng, 512).expect("should generate private key");
     let mut shards = ssss::gen_shares(
-        SsssConfig::default()
-            .set_num_shares(u8::try_from(staff.len()).expect("staff count should be valid u8")),
+        &SsssConfig::builder()
+            .num_shares(u8::try_from(staff.len()).expect("staff count should be valid u8"))
+            .build(),
         key.to_pkcs1_der().expect("should encode key").as_bytes(),
     )
     .expect("should generate shares");
