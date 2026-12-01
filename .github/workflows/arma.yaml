@@ -5,20 +5,31 @@ on:
     branches: [main]
     paths:
       - .github/workflows/arma.yaml
+      - Cargo.lock
       - arma/**
       - lib/**
   pull_request:
     branches: [main]
     paths:
       - .github/workflows/arma.yaml
+      - Cargo.lock
       - arma/**
       - lib/**
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+
       - name: Setup HEMTT
         uses: arma-actions/hemtt@v1
 
@@ -35,6 +46,8 @@ jobs:
           name: crate_client.zip
           path: arma/client/.hemttout/@*
           include-hidden-files: true
+
+      - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:
