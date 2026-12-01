@@ -12,6 +12,17 @@ addMissionEventHandler ["ExtensionCallback", {
                 [QGVAR(brodskySay), parseSimpleArray _this] call CBA_fnc_globalEvent;
             }, _data, 1] call CBA_fnc_waitAndExecute;
         };
+        case "paid": {
+            (parseSimpleArray _data) params ["_contractors", "_text"];
+            private _paid = allPlayers select {
+                (_x getVariable [QEGVAR(discord,id), ""]) in _contractors
+            };
+            if (_paid isEqualTo []) exitWith {};
+            GVAR(brodskyChat) radioChannelAdd _paid;
+            {
+                [QGVAR(brodskySay), [_text], _x] call CBA_fnc_targetEvent;
+            } forEach _paid;
+        };
     };
 }];
 

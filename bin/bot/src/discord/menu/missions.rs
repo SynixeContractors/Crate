@@ -3,7 +3,7 @@ use serenity::{
     builder::{CreateCommand, CreateMessage, EditThread},
     prelude::Context,
 };
-use synixe_events::{discord::db::Notification, missions::db::Response, reputation};
+use synixe_events::{discord::db::Notification, missions::db::Response, publish, reputation};
 use synixe_meta::discord::{channel::AARS, role::STAFF};
 use synixe_model::missions::{
     MissionType,
@@ -261,6 +261,20 @@ pub async fn run_aar_pay(ctx: &Context, command: &CommandInteraction) -> serenit
         )
         .await
         {
+            // Contractors on a server get told in game
+            let nats = bootstrap::NC::get().await;
+            if let Err(e) = publish!(
+                nats,
+                synixe_events::missions::publish::Publish::Paid {
+                    name: scheduled.name.clone(),
+                    contractors: contractors.clone(),
+                    amount: contractor_amount,
+                }
+            )
+            .await
+            {
+                error!("Failed to publish mission paid: {}", e);
+            }
             // Sent in the background, as there can be many and the AAR replies shouldn't wait on them
             tokio::spawn(send_payday(
                 ctx.clone(),

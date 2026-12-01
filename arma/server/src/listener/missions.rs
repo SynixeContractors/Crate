@@ -101,6 +101,31 @@ impl Listener for Publish {
                     error!("error sending brodsky_say: {e:?}");
                 }
             }
+            Self::Paid {
+                name,
+                contractors,
+                amount,
+            } => {
+                // The clients tell the paid contractors that are on this server
+                if let Err(e) = context.callback_data(
+                    "crate:global",
+                    "paid",
+                    vec![
+                        arma_rs::Value::Array(
+                            contractors
+                                .iter()
+                                .map(|id| arma_rs::Value::String(id.to_string()))
+                                .collect(),
+                        ),
+                        arma_rs::Value::String(format!(
+                            "[Payday] {name} was paid out, you earned {}",
+                            bootstrap::format::money(*amount, false)
+                        )),
+                    ],
+                ) {
+                    error!("error sending paid: {e:?}");
+                }
+            }
             Self::WarnChangeMission {
                 id,
                 mission_type: _,
