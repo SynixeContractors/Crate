@@ -15,7 +15,6 @@ tokio = { workspace = true }
 tokio-stream = { workspace = true }
 tracing-subscriber = { workspace = true }
 
-reqwest = { workspace = true, optional = true }
 
 [features]
 default = []

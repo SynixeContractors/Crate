@@ -73,136 +73,16 @@ impl Listener for Publish {
 
                 match action {
                     "opened" => {
-                        info!("Pull request {} opened", number);
-
-                        let user = pr
-                            .get("user")
-                            .and_then(|v| v.get("login"))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("");
-                        if user.is_empty() {
-                            info!("No user found for pull request {}", number);
-                            return Ok(());
-                        }
-
-                        pr_message(
-                            number,
-                            title.to_string(),
-                            format!(
-                                "Pull request #{number} opened: [{title}](<{}>)",
-                                pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
-                            ),
-                        )
-                        .await;
-
-                        let Some(user) = get_user_id(user).await else {
-                            error!("Failed to get user by github: {}", user);
-                            return Ok(());
-                        };
-                        add_user(number, title.to_string(), user, "Author".to_string()).await;
+                        handle_opened(pr, number, title).await;
                     }
                     "review_requested" => {
-                        info!("Review requested on pull request {}", number);
-                        // requested_reviewres is an array, with each item having "login"
-                        let requested_reviewers = pr
-                            .get("requested_reviewers")
-                            .and_then(|v| v.as_array())
-                            .cloned()
-                            .unwrap_or_default();
-                        for reviewer in requested_reviewers {
-                            let user = reviewer.get("login").and_then(|v| v.as_str()).unwrap_or("");
-                            if user.is_empty() {
-                                info!(
-                                    "No user found for review request on pull request {}",
-                                    number
-                                );
-                                continue;
-                            }
-                            let Some(user) = get_user_id(user).await else {
-                                error!("Failed to get user by github: {}", user);
-                                continue;
-                            };
-                            add_user(number, title.to_string(), user, "Reviewer".to_string()).await;
-                        }
+                        handle_review_requested(pr, number, title).await;
                     }
                     "submitted" => {
-                        info!("Review submitted on pull request {}", number);
-
-                        let Some(review) = data.get("review") else {
-                            error!("No review data found for pull request {}", number);
-                            return Ok(());
-                        };
-
-                        let state = review
-                            .get("state")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("")
-                            .to_lowercase();
-
-                        let reviewer = review
-                            .get("user")
-                            .and_then(|v| v.get("login"))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("");
-                        let reviewer_id = if reviewer.is_empty() {
-                            None
-                        } else {
-                            get_user_id(reviewer).await
-                        };
-
-                        let by = reviewer_id.map_or_else(
-                            || {
-                                if reviewer.is_empty() {
-                                    String::new()
-                                } else {
-                                    format!(" by {reviewer}")
-                                }
-                            },
-                            |reviewer_id| format!(" by <@{reviewer_id}>"),
-                        );
-
-                        pr_message(
-                            number,
-                            title.to_string(),
-                            format!(
-                                "Review submitted on pull request #{number}{by}: [{state}](<{}>)",
-                                review
-                                    .get("html_url")
-                                    .and_then(|v| v.as_str())
-                                    .unwrap_or("#")
-                            ),
-                        )
-                        .await;
+                        handle_review_submitted(&data, number, title).await;
                     }
                     "closed" => {
-                        info!("Pull request {} closed", number);
-
-                        let merged = pr
-                            .get("merged")
-                            .and_then(synixe_events::serde_json::Value::as_bool)
-                            .unwrap_or(false);
-
-                        if merged {
-                            pr_message(
-                                number,
-                                title.to_string(),
-                                format!(
-                                    ":tada: Pull request #{number} merged: [{title}](<{}>)",
-                                    pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
-                                ),
-                            )
-                            .await;
-                        } else {
-                            pr_message(
-                                number,
-                                title.to_string(),
-                                format!(
-                                    "Pull request #{number} closed without merge: [{title}](<{}>)",
-                                    pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
-                                ),
-                            )
-                            .await;
-                        }
+                        handle_closed(pr, number, title).await;
                     }
                     "" => {
                         info!("Action not specified for pull request {}", number);
@@ -214,6 +94,142 @@ impl Listener for Publish {
             }
         }
         Ok(())
+    }
+}
+
+async fn handle_opened(pr: &Value, number: i32, title: &str) {
+    info!("Pull request {} opened", number);
+
+    let user = pr
+        .get("user")
+        .and_then(|v| v.get("login"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    if user.is_empty() {
+        info!("No user found for pull request {}", number);
+        return;
+    }
+
+    pr_message(
+        number,
+        title.to_string(),
+        format!(
+            "Pull request #{number} opened: [{title}](<{}>)",
+            pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
+        ),
+    )
+    .await;
+
+    let Some(user) = get_user_id(user).await else {
+        error!("Failed to get user by github: {}", user);
+        return;
+    };
+    add_user(number, title.to_string(), user, "Author".to_string()).await;
+}
+
+async fn handle_review_requested(pr: &Value, number: i32, title: &str) {
+    info!("Review requested on pull request {}", number);
+    // requested_reviewres is an array, with each item having "login"
+    let requested_reviewers = pr
+        .get("requested_reviewers")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    for reviewer in requested_reviewers {
+        let user = reviewer.get("login").and_then(|v| v.as_str()).unwrap_or("");
+        if user.is_empty() {
+            info!(
+                "No user found for review request on pull request {}",
+                number
+            );
+            continue;
+        }
+        let Some(user) = get_user_id(user).await else {
+            error!("Failed to get user by github: {}", user);
+            continue;
+        };
+        add_user(number, title.to_string(), user, "Reviewer".to_string()).await;
+    }
+}
+
+async fn handle_review_submitted(data: &Value, number: i32, title: &str) {
+    info!("Review submitted on pull request {}", number);
+
+    let Some(review) = data.get("review") else {
+        error!("No review data found for pull request {}", number);
+        return;
+    };
+
+    let state = review
+        .get("state")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_lowercase();
+
+    let reviewer = review
+        .get("user")
+        .and_then(|v| v.get("login"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let reviewer_id = if reviewer.is_empty() {
+        None
+    } else {
+        get_user_id(reviewer).await
+    };
+
+    let by = reviewer_id.map_or_else(
+        || {
+            if reviewer.is_empty() {
+                String::new()
+            } else {
+                format!(" by {reviewer}")
+            }
+        },
+        |reviewer_id| format!(" by <@{reviewer_id}>"),
+    );
+
+    pr_message(
+        number,
+        title.to_string(),
+        format!(
+            "Review submitted on pull request #{number}{by}: [{state}](<{}>)",
+            review
+                .get("html_url")
+                .and_then(|v| v.as_str())
+                .unwrap_or("#")
+        ),
+    )
+    .await;
+}
+
+async fn handle_closed(pr: &Value, number: i32, title: &str) {
+    info!("Pull request {} closed", number);
+
+    let merged = pr
+        .get("merged")
+        .and_then(synixe_events::serde_json::Value::as_bool)
+        .unwrap_or(false);
+
+    if merged {
+        pr_message(
+            number,
+            title.to_string(),
+            format!(
+                ":tada: Pull request #{number} merged: [{title}](<{}>)",
+                pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
+            ),
+        )
+        .await;
+    } else {
+        pr_message(
+            number,
+            title.to_string(),
+            format!(
+                "Pull request #{number} closed without merge: [{title}](<{}>)",
+                pr.get("html_url").and_then(|v| v.as_str()).unwrap_or("#")
+            ),
+        )
+        .await;
     }
 }
 

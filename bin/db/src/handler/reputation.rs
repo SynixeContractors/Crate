@@ -35,7 +35,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::CivilianShot {
@@ -58,7 +58,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::UnarmedShot {
@@ -81,7 +81,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::SurrenderingShot {
@@ -104,7 +104,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::CaptiveShot {
@@ -127,7 +127,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::UnconsciousShot {
@@ -150,7 +150,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::BuildingDamaged {
@@ -173,7 +173,7 @@ impl Handler for Request {
                         "target": target.clone(),
                         "weapon": weapon.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::FriendlyHealed { member, target } => {
@@ -189,7 +189,7 @@ impl Handler for Request {
                     serde_json::json!({
                         "target": target.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::UnfriendlyHealed { member, target } => {
@@ -207,7 +207,7 @@ impl Handler for Request {
                     serde_json::json!({
                         "target": target.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::CivilianHealed { member, target } => {
@@ -223,7 +223,7 @@ impl Handler for Request {
                     serde_json::json!({
                         "target": target.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::MissionCompleted {
@@ -245,7 +245,7 @@ impl Handler for Request {
                     serde_json::json!({
                         "mission": mission.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::CurrentReputation { at } => {
@@ -278,7 +278,7 @@ impl Handler for Request {
                     serde_json::json!({
                         "reason": reason.clone(),
                     }),
-                    message.map(|m| m.to_string()).unwrap_or_default(),
+                    message.map_or_default(|m| m.to_string()),
                 )
             }
             Self::DeleteByMessage { message } => {
