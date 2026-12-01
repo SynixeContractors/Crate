@@ -20,7 +20,7 @@ pub fn register() -> CreateCommand {
         .add_option(CreateCommandOption::new(
             CommandOptionType::SubCommand,
             "list",
-            "List every vehicle with its fuel and damage",
+            "List the vehicles in the garage with their fuel and damage",
         ))
         .add_option(
             CreateCommandOption::new(
