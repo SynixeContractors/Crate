@@ -183,6 +183,7 @@ pub mod executions {
 
 /// Inform services about missions.
 pub mod publish {
+    use serenity::model::prelude::UserId;
     use synixe_model::missions::{MissionType, ScheduledMission};
     use synixe_proc::events_publish;
 
@@ -210,6 +211,15 @@ pub mod publish {
             id: String,
             /// Type of mission
             mission_type: MissionType,
+        }
+        /// A mission's AAR was paid
+        struct Paid {
+            /// The mission's name
+            name: String,
+            /// The contractors that were paid
+            contractors: Vec<UserId>,
+            /// What each contractor was paid
+            amount: i32,
         }
     });
 }
