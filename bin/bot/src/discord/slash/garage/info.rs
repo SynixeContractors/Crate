@@ -135,15 +135,24 @@ pub async fn list(
     if vehicles.is_empty() {
         return interaction.reply("No vehicle assets found").await;
     }
+    // Vehicles out in the field aren't in the garage, only count them
+    let (stored, in_field): (Vec<_>, Vec<_>) = vehicles.iter().partition(|v| v.stored);
+    if stored.is_empty() {
+        return interaction
+            .reply(format!(
+                "No vehicles in the garage, {} out in the field",
+                in_field.len()
+            ))
+            .await;
+    }
     let mut list = String::new();
-    for vehicle in &vehicles {
+    for vehicle in &stored {
         let condition = Condition::of(vehicle.state.as_ref());
         let _ = write!(
             list,
-            "**{}** `{}` · {} · ⛽ {} · {}",
+            "**{}** `{}` · ⛽ {} · {}",
             vehicle.name,
             vehicle.plate,
-            stored(vehicle),
             condition.fuel_summary(vehicle.fuel_capacity),
             condition.damage_summary(),
         );
@@ -156,7 +165,15 @@ pub async fn list(
         }
         list.push('\n');
     }
-    let summary = format!("**Vehicle Assets** ({})", vehicles.len());
+    let summary = if in_field.is_empty() {
+        format!("**Vehicle Assets** ({} in the garage)", stored.len())
+    } else {
+        format!(
+            "**Vehicle Assets** ({} in the garage, {} out in the field not shown)",
+            stored.len(),
+            in_field.len()
+        )
+    };
     if list.len() > LIST_MESSAGE_LENGTH {
         // Plain text in the file, without the bold markers
         interaction
