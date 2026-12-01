@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn great_week_is_ecstatic() {
-        let report = MoodReport::assess(week(40_000, 200, 2, 0));
+        let report = MoodReport::assess(week(BIG_WEEK, BIG_REPUTATION, 2, 0));
         assert_eq!(report.mood, Mood::Ecstatic);
         assert_eq!(report.reasons.len(), 3);
     }
