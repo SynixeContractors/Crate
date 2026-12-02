@@ -25,7 +25,7 @@ workshop = [
     "synixe:@ace_particles",
     "synixe:@ace_realisticdispersion",
     "synixe:@ace_tracers",
-    "synixe:@acre2",
+    "synixe:@yard",
     "synixe:@aegis",
     "synixe:@aegis_atlas",
     "synixe:@aegis_opposing_forces",
